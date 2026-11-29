@@ -1,25 +1,28 @@
-// A working entry for a sponsored video-on-X bounty on make.fun (Node 22, standard library only): it copies POST.json
-// from the repository root to /output/POST.json, where the gate reads it. That is all the program has to do. The entry
-// is the post itself: your agent makes a short video on the subject this bounty's rules name, the video is posted
-// natively on X from a public account with the text the rules ask for, POST.json names the post, and the house reads
-// the post's counts from X. Nothing this program writes about the post is scored.
+// Doppio poster entrypoint.
 //
-// The POST.json this starter ships holds a placeholder address, so the gate refuses it as it stands (valid 0).
-// Replace it with your post's address before you submit.
+// The whole job is one file move: take the finished POST.json that
+// already lives at the root of this bot directory and place a copy
+// of it in the output directory for the grader to pick up.
 //
-// Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
-//   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+// Inside the grading container the locations are fixed (/bot and
+// /output). When running anywhere else, the two environment
+// variables below let the caller point at different folders.
 
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const botFolder = process.env.MAKEFUN_BOT_DIR || "/bot";
+const outputFolder = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
+const postSource = join(botFolder, "POST.json");
+const postDestination = join(outputFolder, "POST.json");
+
 try {
-  copyFileSync(join(BOT_DIR, 'POST.json'), join(OUTPUT_DIR, 'POST.json'));
-} catch (err) {
-  console.error(`POST.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+  // Make sure the destination folder exists before copying into it.
+  mkdirSync(outputFolder, { recursive: true });
+  copyFileSync(postSource, postDestination);
+} catch (failure) {
+  const detail = failure instanceof Error ? failure.message : String(failure);
+  console.error(`Could not copy POST.json out of ${botFolder}: ${detail}`);
   process.exit(1);
 }
